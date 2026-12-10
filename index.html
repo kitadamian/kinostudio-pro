@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KinoStudio Pro – Symulator Produkcji Filmowej & Kompendium Wiedzy</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js do generowania muzyki w tle i efektów dźwiękowych w czasie rzeczywistym -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Font Awesome dla ikon branżowych -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter oraz Cinzel dla akcentów kinowych -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        cinema: ['Cinzel', 'serif'],
+                    },
+                    colors: {
+                        cinema: {
+                            gold: '#D4AF37',
+                            goldHover: '#B5952F',
+                            red: '#991B1B',
+                            darkBg: '#0B0F19',
+                            darkCard: '#111827',
+                            darkBorder: '#1F2937'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Niestandardowe style i animacje */
+        body {
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        .cinema-gradient {
+            background: linear-gradient(135deg, #1e1b4b 0%, #31102f 50%, #0f172a 100%);
+        }
+        .gold-glow {
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.25);
+        }
+        /* Ukrywanie paska przewijania dla menu mobilnego przy zachowaniu przewijania */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes pulseSlow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .animate-pulse-slow {
+            animation: pulseSlow 3s infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-cinema-darkBg dark:text-slate-100 min-h-screen flex flex-col selection:bg-cinema-gold selection:text-black">
+
+    <!-- System powiadomień Toast (zamiast alert()) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Modal Informacji o Autorze i Metodologii -->
+    <div id="author-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-cinema-darkCard border border-slate-200 dark:border-cinema-darkBorder rounded-2xl max-w-lg w-full p-6 shadow-2xl transform transition-all">
+            <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-4 mb-4">
+                <h3 class="text-xl font-bold font-cinema text-cinema-gold flex items-center gap-2">
+                    <i class="fa-solid fa-clapperboard"></i> O Projekcie i Autorze
+                </h3>
+                <button onclick="toggleModal('author-modal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-2 rounded-lg">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <div class="space-y-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p>
+                    <strong>KinoStudio Pro</strong> to edukacyjno-rozrywkowa aplikacja webowa łącząca symulator producenta filmowego i serialowego z rzetelną bazą wiedzy o polskim i światowym rynku audiowizualnym.
+                </p>
+                <div class="p-4 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                    <p class="font-semibold text-slate-900 dark:text-white mb-1">Autor projektu:</p>
+                    <p class="text-base font-bold text-cinema-gold">Damian Kita</p>
+                    <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer" 
+                       class="inline-flex items-center gap-2 mt-2 px-4 py-2 bg-cinema-gold text-slate-950 font-semibold rounded-lg hover:bg-cinema-goldHover transition text-xs">
+                        <i class="fa-solid fa-link"></i> Profil i linki: linktr.ee/kitadamian
+                    </a>
+                </div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 bg-amber-500/10 border border-amber-500/20 p-3 rounded-xl">
+                    <p class="font-semibold text-amber-600 dark:text-amber-400 mb-1"><i class="fa-solid fa-circle-info"></i> Nota o wiarygodności danych:</p>
+                    <p>Wszystkie odnośniki prowadzą do oficjalnych instytucji (PISF, MKiDN, KIPA, SFP, Akademie Filmowe). W przypadku dynamicznie zmieniających się danych rynkowych (np. dokładne, niejawne liczby subskrybentów VOD w Polsce czy harmonogramy premier po 2026 roku), aplikacja wyraźnie informuje o braku publicznych danych zamiast generować fikcyjne statystyki.</p>
+                </div>
+            </div>
+            <div class="mt-6 flex justify-end">
+                <button onclick="toggleModal('author-modal')" class="px-5 py-2.5 bg-slate-800 dark:bg-slate-700 text-white rounded-xl hover:bg-slate-700 transition font-medium text-sm">
+                    Zamknij
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Górny pasek nawigacji i statusu studia -->
+    <header class="sticky top-0 z-40 bg-white/90 dark:bg-cinema-darkCard/95 backdrop-blur-md border-b border-slate-200 dark:border-cinema-darkBorder shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-wrap items-center justify-between py-3 gap-3">
+                <!-- Logo -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl cinema-gradient flex items-center justify-center text-cinema-gold shadow-md border border-cinema-gold/30">
+                        <i class="fa-solid fa-film text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-cinema font-bold text-lg sm:text-xl tracking-wide text-slate-900 dark:text-white leading-none">
+                            KINO<span class="text-cinema-gold">STUDIO</span> PRO
+                        </h1>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Symulator & Baza Wiedzy Filmowej</p>
+                    </div>
+                </div>
+
+                <!-- Zasoby Gracza (Pasek Statusu) -->
+                <div class="flex items-center gap-2 sm:gap-4 bg-slate-100 dark:bg-slate-800/90 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm">
+                    <div class="flex items-center gap-1.5" title="Budżet Studia">
+                        <i class="fa-solid fa-sack-dollar text-emerald-500"></i>
+                        <span id="stat-budget" class="font-bold text-slate-800 dark:text-emerald-400">1 500 000 PLN</span>
+                    </div>
+                    <div class="h-4 w-px bg-slate-300 dark:bg-slate-600"></div>
+                    <div class="flex items-center gap-1.5" title="Prestiż Branżowy">
+                        <i class="fa-solid fa-award text-cinema-gold"></i>
+                        <span id="stat-prestige" class="font-bold text-slate-800 dark:text-cinema-gold">15 pkt</span>
+                    </div>
+                    <div class="h-4 w-px bg-slate-300 dark:bg-slate-600 hidden sm:block"></div>
+                    <div class="hidden sm:flex items-center gap-1.5" title="Wiedza Produkcyjna">
+                        <i class="fa-solid fa-graduation-cap text-sky-500"></i>
+                        <span id="stat-knowledge" class="font-bold text-slate-800 dark:text-sky-400">10 XP</span>
+                    </div>
+                </div>
+
+                <!-- Przyciski kontrolne (Audio, Motyw, Autor) -->
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <button id="btn-music" onclick="toggleBackgroundMusic()" title="Włącz/Wyłącz muzykę w tle" 
+                            class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition flex items-center gap-1.5 text-xs font-medium border border-slate-200 dark:border-slate-700">
+                        <i id="icon-music" class="fa-solid fa-volume-xmark text-rose-500"></i>
+                        <span class="hidden md:inline" id="label-music">Muzyka: OFF</span>
+                    </button>
+
+                    <button id="btn-sfx" onclick="toggleSFX()" title="Włącz/Wyłącz efekty dźwiękowe" 
+                            class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition text-xs font-medium border border-slate-200 dark:border-slate-700">
+                        <i id="icon-sfx" class="fa-solid fa-bell text-emerald-500"></i>
+                    </button>
+
+                    <button onclick="toggleTheme()" title="Przełącz tryb jasny/ciemny" 
+                            class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-400 transition border border-slate-200 dark:border-slate-700">
+                        <i id="icon-theme" class="fa-solid fa-sun"></i>
+                    </button>
+
+                    <button onclick="toggleModal('author-modal')" title="O Autorze: Damian Kita" 
+                            class="p-2.5 rounded-xl bg-cinema-gold/15 hover:bg-cinema-gold/25 text-amber-700 dark:text-cinema-gold border border-cinema-gold/30 transition text-xs font-semibold flex items-center gap-1.5">
+                        <i class="fa-solid fa-user-tie"></i>
+                        <span class="hidden sm:inline">Autor</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Nawigacja zakładek (Przewijalna na urządzeniach mobilnych) -->
+            <nav class="flex overflow-x-auto no-scrollbar gap-1 sm:gap-2 pb-2 pt-1 border-t border-slate-100 dark:border-slate-800/80">
+                <button onclick="switchTab('studio')" id="tab-studio" class="nav-btn active-tab whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-cinema-gold text-slate-950 shadow-sm">
+                    <i class="fa-solid fa-video"></i> Studio Produkcyjne (Gra)
+                </button>
+                <button onclick="switchTab('grants')" id="tab-grants" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center gap-2">
+                    <i class="fa-solid fa-hand-holding-dollar"></i> Dofinansowania & Instytucje
+                </button>
+                <button onclick="switchTab('quiz')" id="tab-quiz" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center gap-2">
+                    <i class="fa-solid fa-brain"></i> Akademia & Quizy
+                </button>
+                <button onclick="switchTab('market')" id="tab-market" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center gap-2">
+                    <i class="fa-solid fa-tv"></i> Rynek VOD, Premiery & Nagrody
+                </button>
+                <button onclick="switchTab('community')" id="tab-community" class="nav-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center gap-2">
+                    <i class="fa-solid fa-comments"></i> Społeczność, Rankingi & Ciekawostki
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Główny Kontener Aplikacji -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ===================================================================== -->
+        <!-- SEKCJA 1: SYMULATOR PRODUKCJI FILMOWEJ I SERIALOWEJ (GRA)             -->
+        <!-- ===================================================================== -->
+        <section id="view-studio" class="tab-view space-y-6">
+            <!-- Baner powitalny studia -->
+            <div class="cinema-gradient rounded-2xl p-6 text-white shadow-xl border border-white/10 relative overflow-hidden">
+                <div class="relative z-10 max-w-3xl">
+                    <span class="inline-block px-3 py-1 rounded-full bg-cinema-gold/20 border border-cinema-gold/40 text-cinema-gold text-xs font-semibold mb-3">
+                        <i class="fa-solid fa-clapperboard mr-1"></i> Tryb Kariery Producenta i Reżysera
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-bold font-cinema mb-2">Stwórz własny hit kinowy lub serial platformowy</h2>
+                    <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
+                        Przejdź przez autentyczne etapy produkcji audiowizualnej: <strong>Development</strong> (scenariusz i prawa), <strong>Preprodukcję</strong> (obsada, lokacje, dotacje), <strong>Zdjęcia</strong> (plan filmowy), <strong>Postprodukcję</strong> (montaż, dźwięk, VFX) oraz <strong>Dystrybucję i Promocję</strong>.
+                    </p>
+                </div>
+                <i class="fa-solid fa-film absolute -right-6 -bottom-6 text-9xl text-white/5 rotate-12 pointer-events-none"></i>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Lewa kolumna: Kreator i Aktywna Produkcja -->
+                <div class="lg:col-span-8 space-y-6">
+                    <!-- Karta aktywnego projektu -->
+                    <div class="bg-white dark:bg-cinema-darkCard rounded-2xl p-6 border border-slate-200 dark:border-cinema-darkBorder shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
+                            <h3 class="text-lg font-bold flex items-center gap-2">
+                                <i class="fa-solid fa-video text-cinema-gold"></i> Centrum Produkcyjne
+                            </h3>
+                            <span id="project-stage-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+                                Etap: Brak aktywnego projektu
+                            </span>
+                        </div>
+
+                        <!-- Formularz rozpoczęcia nowego projektu (widoczny gdy brak aktywnego projektu) -->
+                        <div id="new-project-form" class="mt-5 space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Tytuł Produkcji</label>
+                                    <input type="text" id="inp-title" placeholder="np. Cienie nad Wisłą" value="Cienie nad Wisłą"
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cinema-gold">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Format Produkcji</label>
+                                    <select id="inp-format" onchange="updateEstimatedCost()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cinema-gold">
+                                        <option value="film_arthouse">Film Fabularny (Kino Autorskie / Festiwalowe)</option>
+                                        <option value="film_mainstream">Film Fabularny (Komercyjny / Kinowy)</option>
+                                        <option value="series_premium">Serial Limitowany Premium (6-8 odc. VOD)</option>
+                                        <option value="doc_creative">Dokument Kreatywny (Koprodukcja)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Gatunek Główny</label>
+                                    <select id="inp-genre" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cinema-gold">
+                                        <option value="Dramat psychologiczny / społeczny">Dramat psychologiczny / społeczny</option>
+                                        <option value="Kryminał / Thriller noir">Kryminał / Thriller noir</option>
+                                        <option value="Sci-Fi / Postapo">Sci-Fi / Postapo</option>
+                                        <option value="Komedia obyczajowa">Komedia obyczajowa</option>
+                                        <option value="Dramat historyczny">Dramat historyczny</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Model Finansowania</label>
+                                    <select id="inp-funding" onchange="updateEstimatedCost()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cinema-gold">
+                                        <option value="independent">Środki własne studia (100% praw IP)</option>
+                                        <option value="pisf_coprod">Dotacja publiczna + Koprod. (niższy koszt własny)</option>
+                                        <option value="vod_original">Zamówienie Platformy VOD (gwarantowany zwrot, brak praw IP)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="p-4 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-4">
+                                <div>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Szacowany wkład własny na start (Development + Preprodukcja):</p>
+                                    <p id="estimated-cost-display" class="text-lg font-bold text-slate-900 dark:text-white">450 000 PLN</p>
+                                </div>
+                                <button onclick="startNewProduction()" class="px-6 py-3 rounded-xl bg-cinema-gold hover:bg-cinema-goldHover text-slate-950 font-bold text-sm shadow-md transition flex items-center gap-2">
+                                    <i class="fa-solid fa-play"></i> Rozpocznij Development
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Panel aktywnej produkcji (ukryty dopóki nie wystartuje projekt) -->
+                        <div id="active-project-panel" class="hidden mt-5 space-y-5">
+                            <div class="flex flex-wrap justify-between items-start gap-4 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-200 dark:border-slate-700">
+                                <div>
+                                    <h4 id="active-title" class="text-xl font-bold text-cinema-gold">Tytuł</h4>
+                                    <p id="active-meta" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Format • Gatunek</p>
+                                </div>
+                                <div class="flex gap-4 text-center">
+                                    <div class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                                        <span class="block text-[10px] uppercase text-slate-400">Jakość Artystyczna</span>
+                                        <span id="active-quality" class="font-bold text-sky-500 text-sm">50/100</span>
+                                    </div>
+                                    <div class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                                        <span class="block text-[10px] uppercase text-slate-400">Szum Medialny (Hype)</span>
+                                        <span id="active-hype" class="font-bold text-amber-500 text-sm">20/100</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Pasek postępu etapów -->
+                            <div>
+                                <div class="flex justify-between text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">
+                                    <span>1. Development</span>
+                                    <span>2. Preprodukcja</span>
+                                    <span>3. Zdjęcia</span>
+                                    <span>4. Postprodukcja</span>
+                                    <span>5. Premiera</span>
+                                </div>
+                                <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                                    <div id="stage-progress-bar" class="h-full bg-cinema-gold transition-all duration-500" style="width: 20%"></div>
+                                </div>
+                            </div>
+
+                            <!-- Decyzje na danym etapie (kulisy produkcji) -->
+                            <div id="stage-decisions-container" class="space-y-3">
+                                <!-- Dynamicznie generowane opcje produkcyjne przez JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Portfolio zrealizowanych produkcji -->
+                    <div class="bg-white dark:bg-cinema-darkCard rounded-2xl p-6 border border-slate-200 dark:border-cinema-darkBorder shadow-sm">
+                        <h3 class="text-lg font-bold mb-4 flex items-center gap-2">
+                            <i class="fa-solid fa-trophy text-cinema-gold"></i> Katalog Ukończonych Produkcji Studia
+                        </h3>
+                        <div id="released-movies-list" class="space-y-3">
+                            <p class="text-sm text-slate-500 dark:text-slate-400 italic">Nie ukończyłeś jeszcze żadnej produkcji. Rozpocznij swój pierwszy projekt powyżej!</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Prawa kolumna: Kulisy Produkcji & Poradnik Branżowy -->
+                <div class="lg:col-span-4 space-y-6">
+                    <div class="bg-white dark:bg-cinema-darkCard rounded-2xl p-6 border border-slate-200 dark:border-cinema-darkBorder shadow-sm">
+                        <h3 class="text-base font-bold text-cinema-gold uppercase tracking-wider mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-book-open"></i> Kulisy Branży: Jak powstaje film?
+                        </h3>
+                        <div class="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
+                                <p class="font-bold text-slate-900 dark:text-white mb-1">1. Development (Rozwój projektu)</p>
+                                <p class="text-xs leading-relaxed">Tworzenie logline'u, treatmentu, drabinki i kolejnych wersji scenariusza (draftów). Pozyskiwanie praw autorskich (umowy opcji) i budowanie tzw. <em>packagingu</em> (reżyser + główna obsada).</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
+                                <p class="font-bold text-slate-900 dark:text-white mb-1">2. Preprodukcja</p>
+                                <p class="text-xs leading-relaxed">Dokumentacja obiektowa (lokacje), castingi, próby czytane, storyboardy, kosztorysowanie (tzw. <em>above-the-line</em> i <em>below-the-line</em>) oraz zamykanie budżetu (dotacje, zachęty finansowe).</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
+                                <p class="font-bold text-slate-900 dark:text-white mb-1">3. Okres Zdjęciowy</p>
+                                <p class="text-xs leading-relaxed">Praca na planie wg kalendarzówki i call sheetów. Kierownik produkcji pilnuje budżetu i czasu pracy ekipy (piony: reżyserski, operatorski, scenograficzny, kostiumowy, dźwiękowy).</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
+                                <p class="font-bold text-slate-900 dark:text-white mb-1">4. Postprodukcja & Dystrybucja</p>
+                                <p class="text-xs leading-relaxed">Montaż offline (układka -> rough cut -> fine cut -> picture lock), udźwiękowienie (postsynchrony, efekty foley, zgranie Dolby), korekcja barwna (DI), VFX oraz przygotowanie kopii DCP i kampanii P&A.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SEKCJA 2: DOFINANSOWANIA, FUNDUSZE I OFICJALNE INSTYTUCJE             -->
+        <!-- ===================================================================== -->
+        <section id="view-grants" class="tab-view hidden space-y-6">
+            <div class="bg-white dark:bg-cinema-darkCard rounded-2xl p-6 border border-slate-200 dark:border-cinema-darkBorder shadow-sm">
+                <h2 class="text-xl sm:text-2xl font-bold font-cinema text-cinema-gold mb-2">
+                    <i class="fa-solid fa-landmark mr-2"></i> Oficjalne Źródła Finansowania, Instytucje i Materiały Dydaktyczne
+                </h2>
+                <p class="text-sm text-slate-600 dark:text-slate-300">
+                    Zestawienie zweryfikowanych instytucji państwowych, funduszy regionalnych, związków twórczych oraz darmowych publikacji edukacyjnych dla filmowców i producentów w Polsce i Europie.
+                </p>
+            </div>
+
+            <!-- Interaktywny moduł aplikowania o grant w grze -->
+            <div class="bg-gradient-to-r from-emerald-950 to-slate-900 text-white rounded-2xl p-6 border border-emerald-500/30 shadow-md flex flex-col md:flex-row items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Symulacja Komisji Eksperckiej</span>
+                    <h3 class="text-lg font-bold mt-1">Złóż wniosek o stypendium scenariuszowe lub dotację na rozwój</h3>
+                    <p class="text-xs sm:text-sm text-slate-300 mt-1">Wykorzystaj swoją wiedzę branżową (XP), aby przygotować profesjonalny wniosek produkcyjny i zdobyć dodatkowe środki dla studia.</p>
+                </div>
+                <button onclick="applyForGrant()" class="whitespace-nowrap px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition shadow-lg flex items-center gap-2">
+                    <i class="fa-solid fa-file-signature"></i> Złóż wniosek (Wymaga 10 XP)
+                </button>
+            </div>
+
+            <!-- Siatka zweryfikowanych instytucji i materiałów -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="institutions-grid">
+                <!-- Wypełniane dynamicznie z bazy zweryfikowanych źródeł -->
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SEKCJA 3: AKADEMIA FILMOWA & INTERAKTYWNE QUIZY                      -->
+        <!-- ===================================================================== -->
+        <section id="view-quiz" class="tab-view hidden space-y-6">
+            <div class="bg-white dark:bg-cinema-darkCard rounded-2xl p-6 border border-slate-200 dark:border-cinema-darkBorder shadow-sm flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-bold font-cinema text-cinema-gold">
+                        <i class="fa-solid fa-graduation-cap mr-2"></i> Akademia Wiedzy Filmowej i Serialowej
+                    </h2>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">
+                        Sprawdź swoją wiedzę z zakresu produkcji, historii kina, nagród oraz kultowych seriali. Każda poprawna odpowiedź zwiększa wiedzę (XP) i budżet Twojego studia!
+                    </p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="setQuizCategory('all')" class="quiz-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-cinema-gold text-slate-950">Wszystkie</button>
+                    <button onclick="setQuizCategory('production')" class="quiz-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Produkcja & Kulisy</button>
+                    <button onclick="setQuizCategory('cinema')" class="quiz-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Filmy, Seriale & Nagrody</button>
+                </div>
+            </div>
+
+            <!-- Kontener Quizu -->
+            <div class="max-w-3xl mx-auto bg-white dark:bg-cinema-darkCard rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-cinema-darkBorder shadow-md">
+                <div class="flex justify-between items-center text-xs text-slate-500 dark:text-slate-400 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <span id="quiz-category-tag" class="px-2.5 py-1 rounded bg-sky-500/10 text-sky-500 font-semibold">Kategoria</span>
+                    <span id="quiz-progress-text">Pytanie 1 z 8</span>
+                </div>
+
+                <h3 id="quiz-question" class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mb-6 leading-snug">
+                    Ładowanie pytania...
+                </h3>
+
+                <div id="quiz-options" class="space-y-3">
+                    <!-- Opcje odpowiedzi -->
+                </div>
+
+                <!-- Wyjaśnienie edukacyjne po odpowiedzi -->
+                <div id="quiz-explanation" class="hidden mt-6 p-4 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-sm">
+                    <p id="quiz-result-header" class="font-bold mb-1"></p>
+                    <p id="quiz-explanation-text" class="text-slate-600 dark:text-slate-300 text-xs sm:text-sm leading-relaxed"></p>
+                    <button onclick="nextQuizQuestion()" class="mt-4 px-5 py-2 rounded-xl bg-cinema-gold text-slate-950 font-bold text-xs hover:bg-cinema-goldHover transition">
+                        Następne pytanie <i class="fa-solid fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SEKCJA 4: RYNEK VOD, PREMIERY KINOWE, FESTIWALE I NAGRODY             -->
+        <!-- ===================================================================== -->
+        <section id="view-market" class="tab-view hidden space-y-6">
+            <!-- Informacja o rzetelności danych -->
+            <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3 text-xs sm:text-sm">
+                <i class="fa-solid fa-shield-halved text-amber-500 text-lg mt-0.5"></i>
+                <div class="text-slate-700 dark:text-slate-300">
+                    <strong class="text-amber-600 dark:text-amber-400">Zasada weryfikacji danych:</strong> W poniższych zestawieniach prezentujemy wyłącznie oficjalne informacje o modelach dystrybucji, najważniejszych festiwalach i nagrodach. W przypadku danych niepublikowanych oficjalnie przez platformy VOD (np. dokładne przychody z poszczególnych tytułów w Polsce) zaznaczamy brak publicznych raportów.
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Platformy Streamingowe (VOD) w Polsce i na świecie -->
+                <div class="bg-white dark:bg-cinema-darkCard rounded-2xl p-6 border border-slate-200 dark:border-cinema-darkBorder shadow-sm">
+                    <h3 class="text-lg font-bold font-cinema text-cinema-gold mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-tv"></i> Rynek Platform Streamingowych (SVOD / AVOD / TVOD)
+                    </h3>
+                    <div class="space-y-3" id="vod-platforms-list">
+                        <!-- Wypełniane dynamicznie -->
+                    </div>
+                </div>
+
+                <!-- Najważniejsze Polskie i Światowe Nagrody oraz Festiwale -->
+                <div class="bg-white dark:bg-cinema-darkCard rounded-2xl p-6 border border-slate-200 dark:border-cinema-darkBorder shadow-sm">
+                    <h3 class="text-lg font-bold font-cinema text-cinema-gold mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-award"></i> Najważniejsze Festiwale i Nagrody Filmowe
+                    </h3>
+                    <div class="space-y-3" id="festivals-list">
+                        <!-- Wypełniane dynamicznie -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aktualności o premierach i kanały oficjalnych zapowiedzi -->
+            <div class="bg-white dark:bg-cinema-darkCard rounded-2xl p-6 border border-slate-200 dark:border-cinema-darkBorder shadow-sm">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                    <h3 class="text-lg font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-days text-cinema-gold"></i> Kalendarz Premier Kinowych i Serialowych – Gdzie sprawdzać oficjalne daty?
+                    </h3>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-4">
+                    Daty premier kinowych i streamingowych ulegają częstym zmianom przez dystrybutorów. Aby uniknąć nieaktualnych informacji, skorzystaj z oficjalnych baz dystrybutorów i portali branżowych:
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <a href="https://www.sfp.org.pl/" target="_blank" rel="noopener noreferrer" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 hover:border-cinema-gold transition">
+                        <p class="font-bold text-sm text-slate-900 dark:text-white">Portal SFP.org.pl</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Oficjalne wiadomości Stowarzyszenia Filmowców Polskich o premierach i festiwalach.</p>
+                    </a>
+                    <a href="https://pisf.pl/" target="_blank" rel="noopener noreferrer" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 hover:border-cinema-gold transition">
+                        <p class="font-bold text-sm text-slate-900 dark:text-white">Aktualności PISF</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Komunikaty o premierach filmów współfinansowanych ze środków publicznych.</p>
+                    </a>
+                    <a href="https://www.filmweb.pl/premiere" target="_blank" rel="noopener noreferrer" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 hover:border-cinema-gold transition">
+                        <p class="font-bold text-sm text-slate-900 dark:text-white">Kalendarz Filmweb</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Bieżący harmonogram premier kinowych i VOD w Polsce.</p>
+                    </a>
+                    <a href="https://www.boxofficemojo.com/" target="_blank" rel="noopener noreferrer" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 hover:border-cinema-gold transition">
+                        <p class="font-bold text-sm text-slate-900 dark:text-white">Box Office Mojo (IMDb)</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Oficjalne wyniki finansowe i kalendarz premier globalnych.</p>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SEKCJA 5: SPOŁECZNOŚĆ, RANKINGI, RECENZJE I CIEKAWOSTKI               -->
+        <!-- ===================================================================== -->
+        <section id="view-community" class="tab-view hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Wyszukiwarka Grup, Forów, Rankingów i Baz Recenzji (7 kolumn) -->
+                <div class="lg:col-span-7 bg-white dark:bg-cinema-darkCard rounded-2xl p-6 border border-slate-200 dark:border-cinema-darkBorder shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-lg font-bold font-cinema text-cinema-gold flex items-center gap-2">
+                            <i class="fa-solid fa-magnifying-glass"></i> Katalog Forów, Grup, Rankingów i Baz Recenzji
+                        </h3>
+                    </div>
+
+                    <!-- Wyszukiwarka i filtry -->
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="directory-search" oninput="filterDirectory()" placeholder="Szukaj (np. scenariusz, ranking, recenzje, forum, seriale)..." 
+                               class="flex-grow px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cinema-gold">
+                        <select id="directory-type" onchange="filterDirectory()" class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cinema-gold">
+                            <option value="all">Wszystkie kategorie</option>
+                            <option value="ranking">Rankingi i Bazy Danych</option>
+                            <option value="reviews">Krytyka i Recenzje</option>
+                            <option value="forum">Fora i Grupy Branżowe</option>
+                            <option value="scripts">Scenariusze i Bazy Wiedzy</option>
+                        </select>
+                    </div>
+
+                    <div id="directory-results" class="space-y-3 max-h-[520px] overflow-y-auto pr-1">
+                        <!-- Dynamiczne wyniki wyszukiwania -->
+                    </div>
+                </div>
+
+                <!-- Ciekawostki ze świata filmów i seriali + Generator Pomysłów (5 kolumn) -->
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="bg-white dark:bg-cinema-darkCard rounded-2xl p-6 border border-slate-200 dark:border-cinema-darkBorder shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-base font-bold text-cinema-gold uppercase tracking-wider flex items-center gap-2">
+                                <i class="fa-solid fa-lightbulb"></i> Ciekawostki z Planu Filmowego
+                            </h3>
+                            <button onclick="nextTrivia()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-cinema-gold hover:text-slate-950 transition font-semibold">
+                                <i class="fa-solid fa-shuffle mr-1"></i> Losuj kolejną
+                            </button>
+                        </div>
+                        <div id="trivia-box" class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+                            <span id="trivia-tag" class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-cinema-gold/20 text-cinema-gold">Technika Filmowa</span>
+                            <h4 id="trivia-title" class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">Tytuł ciekawostki</h4>
+                            <p id="trivia-desc" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">Treść ciekawostki...</p>
+                        </div>
+                    </div>
+
+                    <!-- Mini-narzędzie: Generator Logline'u (Pitching) -->
+                    <div class="bg-white dark:bg-cinema-darkCard rounded-2xl p-6 border border-slate-200 dark:border-cinema-darkBorder shadow-sm">
+                        <h3 class="text-base font-bold text-sky-500 uppercase tracking-wider mb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-pen-nib"></i> Warsztat Scenarzysty: Generator Logline'u
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">
+                            Logline to jedno- lub dwuzdaniowe streszczenie fabuły (Bohater + Incydent wywołujący + Cel + Stawka). Wylosuj inspirację do nowego projektu:
+                        </p>
+                        <div id="logline-output" class="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm italic text-slate-700 dark:text-slate-200 mb-3">
+                            "Gdy emerytowany dźwiękowiec odkrywa na starej taśmie magnetofonowej dowód zbrodni sprzed lat, musi odnaleźć świadka zanim tajemnicza korporacja przejmie archiwum."
+                        </div>
+                        <button onclick="generateLogline()" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs sm:text-sm transition">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Wygeneruj nowy Logline
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Stopka z informacjami o autorze i linkami -->
+    <footer class="bg-white dark:bg-cinema-darkCard border-t border-slate-200 dark:border-cinema-darkBorder py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+            <div class="text-center sm:text-left">
+                <p class="font-semibold text-slate-700 dark:text-slate-200">KinoStudio Pro – Gra Edukacyjna i Kompendium Branży Audiowizualnej</p>
+                <p class="mt-0.5">Opracowane na podstawie zweryfikowanych źródeł instytucji filmowych i dydaktycznych.</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <span>Autor: <strong class="text-slate-900 dark:text-cinema-gold">Damian Kita</strong></span>
+                <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer" 
+                   class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-cinema-gold hover:text-slate-950 text-slate-700 dark:text-slate-200 font-medium transition border border-slate-200 dark:border-slate-700">
+                    <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> linktr.ee/kitadamian
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- LOGIKA GRY, BAZA WIEDZY, AUDIO (TONE.JS) I INTERAKCJE                  -->
+    <!-- ===================================================================== -->
+    <script>
+        // ==========================================
+        // 1. STAN GRY (STATE MANAGEMENT)
+        // ==========================================
+        const gameState = {
+            budget: 1500000,
+            prestige: 15,
+            knowledge: 10,
+            sfxEnabled: true,
+            musicPlaying: false,
+            activeProject: null,
+            releasedProjects: [],
+            currentQuizCategory: 'all',
+            currentQuizIndex: 0,
+            triviaIndex: 0
+        };
+
+        // ==========================================
+        // 2. SILNIK AUDIO (TONE.JS - BEZ PLIKÓW ZEWN.)
+        // ==========================================
+        let bgSynth = null;
+        let bgLoop = null;
+        let sfxSynth = null;
+
+        function initAudio() {
+            if (!sfxSynth) {
+                sfxSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.02, decay: 0.1, sustain: 0.1, release: 0.4 }
+                }).toDestination();
+                sfxSynth.volume.value = -10;
+            }
+        }
+
+        function playSFX(type) {
+            if (!gameState.sfxEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                initAudio();
+                const now = Tone.now();
+                if (type === 'click') {
+                    sfxSynth.triggerAttackRelease("C5", "32n", now);
+                } else if (type === 'success') {
+                    sfxSynth.triggerAttackRelease(["C5", "E5", "G5"], "16n", now);
+                } else if (type === 'cash') {
+                    sfxSynth.triggerAttackRelease(["E5", "B5"], "16n", now);
+                } else if (type === 'error') {
+                    sfxSynth.triggerAttackRelease(["C3", "Db3"], "8n", now);
+                } else if (type === 'premiere') {
+                    sfxSynth.triggerAttackRelease(["C4", "E4", "G4", "C5"], "4n", now);
+                }
+            } catch (e) {
+                console.warn("Audio context wymaga interakcji użytkownika:", e);
+            }
+        }
+
+        async function toggleBackgroundMusic() {
+            try {
+                await Tone.start();
+                const icon = document.getElementById('icon-music');
+                const label = document.getElementById('label-music');
+
+                if (!gameState.musicPlaying) {
+                    if (!bgSynth) {
+                        // Delikatny, filmowy podkład ambientowo-fortepianowy
+                        bgSynth = new Tone.PolySynth(Tone.Synth, {
+                            oscillator: { type: "sine" },
+                            envelope: { attack: 0.8, decay: 1.2, sustain: 0.4, release: 2.0 }
+                        }).toDestination();
+                        bgSynth.volume.value = -18;
+
+                        const chords = [
+                            ["A3", "C4", "E4", "G4"],
+                            ["F3", "A3", "C4", "E4"],
+                            ["C3", "E3", "G3", "B3"],
+                            ["G3", "B3", "D4", "F#4"]
+                        ];
+                        let step = 0;
+                        bgLoop = new Tone.Loop((time) => {
+                            bgSynth.triggerAttackRelease(chords[step % chords.length], "1n", time);
+                            step++;
+                        }, "2m");
+                    }
+                    Tone.Transport.start();
+                    bgLoop.start(0);
+                    gameState.musicPlaying = true;
+                    icon.className = "fa-solid fa-volume-high text-emerald-500 animate-pulse";
+                    label.textContent = "Muzyka: ON";
+                    showToast("Włączono filmową muzykę w tle.", "info");
+                } else {
+                    bgLoop.stop();
+                    Tone.Transport.pause();
+                    gameState.musicPlaying = false;
+                    icon.className = "fa-solid fa-volume-xmark text-rose-500";
+                    label.textContent = "Muzyka: OFF";
+                    showToast("Wyciszono muzykę w tle.", "info");
+                }
+            } catch (e) {
+                showToast("Nie udało się uruchomić syntezatora audio.", "error");
+            }
+        }
+
+        function toggleSFX() {
+            gameState.sfxEnabled = !gameState.sfxEnabled;
+            const icon = document.getElementById('icon-sfx');
+            if (gameState.sfxEnabled) {
+                icon.className = "fa-solid fa-bell text-emerald-500";
+                playSFX('click');
+                showToast("Efekty dźwiękowe włączone.", "info");
+            } else {
+                icon.className = "fa-solid fa-bell-slash text-slate-400";
+                showToast("Efekty dźwiękowe wyłączone.", "info");
+            }
+        }
+
+        // ==========================================
+        // 3. INTERFEJS, MOTYW I POWIADOMIENIA
+        // ==========================================
+        function toggleTheme() {
+            playSFX('click');
+            const html = document.documentElement;
+            const icon = document.getElementById('icon-theme');
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                icon.className = "fa-solid fa-moon text-slate-700";
+            } else {
+                html.classList.add('dark');
+                icon.className = "fa-solid fa-sun text-amber-400";
+            }
+        }
+
+        function toggleModal(id) {
+            playSFX('click');
+            const modal = document.getElementById(id);
+            modal.classList.toggle('hidden');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let colors = "bg-slate-900 text-white border-slate-700";
+            let icon = "fa-circle-info text-sky-400";
+            if (type === 'success') {
+                colors = "bg-emerald-950 text-emerald-100 border-emerald-700";
+                icon = "fa-circle-check text-emerald-400";
+            } else if (type === 'error') {
+                colors = "bg-rose-950 text-rose-100 border-rose-700";
+                icon = "fa-triangle-exclamation text-rose-400";
+            } else if (type === 'gold') {
+                colors = "bg-amber-950 text-amber-100 border-amber-600";
+                icon = "fa-trophy text-cinema-gold";
+            }
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm transition-all duration-300 transform translate-y-2 opacity-0 ${colors}`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${message}</span>`;
+            
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function switchTab(tabName) {
+            playSFX('click');
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-cinema-gold', 'text-slate-950', 'font-semibold', 'shadow-sm');
+                btn.classList.add('text-slate-600', 'dark:text-slate-300', 'font-medium');
+            });
+
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.remove('text-slate-600', 'dark:text-slate-300', 'font-medium');
+            activeBtn.classList.add('bg-cinema-gold', 'text-slate-950', 'font-semibold', 'shadow-sm');
+        }
+
+        function updateStatsUI() {
+            document.getElementById('stat-budget').textContent = gameState.budget.toLocaleString('pl-PL') + ' PLN';
+            document.getElementById('stat-prestige').textContent = gameState.prestige + ' pkt';
+            document.getElementById('stat-knowledge').textContent = gameState.knowledge + ' XP';
+        }
+
+        // ==========================================
+        // 4. LOGIKA SYMULATORA PRODUKCJI FILMOWEJ
+        // ==========================================
+        const formatConfig = {
+            film_arthouse: { label: "Film Fabularny (Kino Autorskie)", baseCost: 450000, potentialBoxOffice: 1100000, prestigeMult: 1.5 },
+            film_mainstream: { label: "Film Fabularny (Komercyjny)", baseCost: 850000, potentialBoxOffice: 2400000, prestigeMult: 1.0 },
+            series_premium: { label: "Serial Limitowany Premium (VOD)", baseCost: 1100000, potentialBoxOffice: 2800000, prestigeMult: 1.3 },
+            doc_creative: { label: "Dokument Kreatywny", baseCost: 250000, potentialBoxOffice: 600000, prestigeMult: 1.4 }
+        };
+
+        const stageDecisions = [
+            // Etap 1: Development
+            {
+                stageName: "1. Development (Scenariusz i Prawa)",
+                progress: 20,
+                prompt: "Jak podejdziesz do pracy nad scenariuszem i dokumentacją?",
+                options: [
+                    {
+                        title: "Wieloetapowy Script Doctoring + Warsztaty (np. Wajda School / TorinoFilmLab)",
+                        desc: "Koszt: 80 000 PLN | +18 Jakości Artystycznej, +5 XP",
+                        cost: 80000, quality: 18, hype: 5, xp: 5
+                    },
+                    {
+                        title: "Standardowa praca ze scenarzystą (3 drafty)",
+                        desc: "Koszt: 35 000 PLN | +8 Jakości Artystycznej",
+                        cost: 35000, quality: 8, hype: 2, xp: 2
+                    },
+                    {
+                        title: "Szybki scenariusz pod aktualne trendy rynkowe",
+                        desc: "Koszt: 15 000 PLN | +2 Jakości, +10 Szumu Medialnego",
+                        cost: 15000, quality: 2, hype: 10, xp: 1
+                    }
+                ]
+            },
+            // Etap 2: Preprodukcja
+            {
+                stageName: "2. Preprodukcja (Obsada, Lokacje, Zachęty)",
+                progress: 40,
+                prompt: "Podejmij kluczową decyzję dotyczącą obsady i finansowania (tzw. Cash Rebate):",
+                options: [
+                    {
+                        title: "Wniosek o Zachęty Finansowe (Ustawa o finansowym wspieraniu produkcji) + Uznani aktorzy",
+                        desc: "Koszt: 120 000 PLN | +15 Jakości, +15 Hype, +5 XP",
+                        cost: 120000, quality: 15, hype: 15, xp: 5
+                    },
+                    {
+                        title: "Postaw na młode talenty po szkołach filmowych (Łódź, Katowice, Warszawa)",
+                        desc: "Koszt: 50 000 PLN | +12 Jakości, +5 Hype, +3 XP",
+                        cost: 50000, quality: 12, hype: 5, xp: 3
+                    },
+                    {
+                        title: "Obsada celebrycka i lokowanie produktu (Product Placement)",
+                        desc: "Zysk budżetowy: +60 000 PLN | -5 Jakości, +20 Hype",
+                        cost: -60000, quality: -5, hype: 20, xp: 2
+                    }
+                ]
+            },
+            // Etap 3: Okres Zdjęciowy
+            {
+                stageName: "3. Okres Zdjęciowy (Plan Filmowy)",
+                progress: 65,
+                prompt: "Na planie pojawiły się trudne warunki pogodowe. Jak reaguje pion producencki i reżyserski?",
+                options: [
+                    {
+                        title: "Dodatkowy dzień zdjęciowy + profesjonalny sprzęt operatorski (obiektywy anamorficzne)",
+                        desc: "Koszt: 140 000 PLN | +20 Jakości Artystycznej, +5 XP",
+                        cost: 140000, quality: 20, hype: 5, xp: 5
+                    },
+                    {
+                        title: "Elastyczna zmiana kalendarzówki (cover set we wnętrzach)",
+                        desc: "Koszt: 40 000 PLN | +10 Jakości, +3 XP",
+                        cost: 40000, quality: 10, hype: 2, xp: 3
+                    },
+                    {
+                        title: "Cięcie scen dialogowych, aby zmieścić się w pierwotnym harmonogramie",
+                        desc: "Koszt: 0 PLN | -8 Jakości, -5 Hype",
+                        cost: 0, quality: -8, hype: -5, xp: 1
+                    }
+                ]
+            },
+            // Etap 4: Postprodukcja
+            {
+                stageName: "4. Postprodukcja (Montaż, Dźwięk, DI, VFX)",
+                progress: 85,
+                prompt: "Czas na nadanie ostatecznego kształtu w montażowni i studiu dźwiękowym:",
+                options: [
+                    {
+                        title: "Autorska muzyka symfoniczna, udźwiękowienie Dolby Atmos i zaawansowana korekcja barwna",
+                        desc: "Koszt: 110 000 PLN | +18 Jakości, +10 Hype, +4 XP",
+                        cost: 110000, quality: 18, hype: 10, xp: 4
+                    },
+                    {
+                        title: "Solidny montaż i licencjonowana muzyka + kopia kinowa DCP",
+                        desc: "Koszt: 45 000 PLN | +9 Jakości, +5 Hype",
+                        cost: 45000, quality: 9, hype: 5, xp: 2
+                    },
+                    {
+                        title: "Ekspresowy montaż pod szybki termin emisji",
+                        desc: "Koszt: 20 000 PLN | +2 Jakości",
+                        cost: 20000, quality: 2, hype: 0, xp: 1
+                    }
+                ]
+            },
+            // Etap 5: Dystrybucja i Promocja
+            {
+                stageName: "5. Dystrybucja, Festiwale i Kampania P&A",
+                progress: 100,
+                prompt: "Wybierz strategię wprowadzenia produkcji na rynek:",
+                options: [
+                    {
+                        title: "Premiera na prestiżowym festiwalu (Gdynia / Cannes / Berlinale) + szeroka kampania PR",
+                        desc: "Koszt: 130 000 PLN | +10 Jakości, +25 Hype, Premia do prestiżu!",
+                        cost: 130000, quality: 10, hype: 25, xp: 6
+                    },
+                    {
+                        title: "Dystrybucja kinowa + sprzedaż licencji do platformy SVOD (okno dystrybucyjne)",
+                        desc: "Koszt: 70 000 PLN | +15 Hype, zrównoważony zwrot",
+                        cost: 70000, quality: 5, hype: 15, xp: 3
+                    },
+                    {
+                        title: "Bezpośrednia premiera cyfrowa (Direct-to-VOD) z marketingiem w social mediach",
+                        desc: "Koszt: 30 000 PLN | +10 Hype, niższe koszty P&A",
+                        cost: 30000, quality: 0, hype: 10, xp: 2
+                    }
+                ]
+            }
+        ];
+
+        function updateEstimatedCost() {
+            const format = document.getElementById('inp-format').value;
+            const funding = document.getElementById('inp-funding').value;
+            let cost = formatConfig[format].baseCost;
+            if (funding === 'pisf_coprod') cost = Math.round(cost * 0.65);
+            if (funding === 'vod_original') cost = Math.round(cost * 0.5);
+            document.getElementById('estimated-cost-display').textContent = cost.toLocaleString('pl-PL') + ' PLN';
+        }
+
+        function startNewProduction() {
+            const title = document.getElementById('inp-title').value.trim();
+            if (!title) {
+                playSFX('error');
+                showToast("Podaj tytuł swojej produkcji!", "error");
+                return;
+            }
+            const format = document.getElementById('inp-format').value;
+            const genre = document.getElementById('inp-genre').value;
+            const funding = document.getElementById('inp-funding').value;
+
+            let initialCost = formatConfig[format].baseCost;
+            if (funding === 'pisf_coprod') initialCost = Math.round(initialCost * 0.65);
+            if (funding === 'vod_original') initialCost = Math.round(initialCost * 0.5);
+
+            if (gameState.budget < initialCost) {
+                playSFX('error');
+                showToast("Niewystarczający budżet studia! Zdobądź dotację lub wygraj quizy.", "error");
+                return;
+            }
+
+            gameState.budget -= initialCost;
+            gameState.activeProject = {
+                title,
+                format,
+                formatLabel: formatConfig[format].label,
+                genre,
+                funding,
+                totalInvested: initialCost,
+                quality: 35,
+                hype: 15,
+                stageIndex: 0
+            };
+
+            playSFX('cash');
+            updateStatsUI();
+            renderActiveProject();
+            showToast(`Rozpoczęto produkcję: "${title}"!`, "success");
+        }
+
+        function renderActiveProject() {
+            const proj = gameState.activeProject;
+            const formEl = document.getElementById('new-project-form');
+            const panelEl = document.getElementById('active-project-panel');
+            const badgeEl = document.getElementById('project-stage-badge');
+
+            if (!proj) {
+                formEl.classList.remove('hidden');
+                panelEl.classList.add('hidden');
+                badgeEl.textContent = "Etap: Brak aktywnego projektu";
+                return;
+            }
+
+            formEl.classList.add('hidden');
+            panelEl.classList.remove('hidden');
+
+            const currentStage = stageDecisions[proj.stageIndex];
+            badgeEl.textContent = currentStage.stageName;
+            document.getElementById('active-title').textContent = proj.title;
+            document.getElementById('active-meta').textContent = `${proj.formatLabel} • ${proj.genre} • Zainwestowano: ${proj.totalInvested.toLocaleString('pl-PL')} PLN`;
+            document.getElementById('active-quality').textContent = `${Math.min(100, Math.max(0, proj.quality))}/100`;
+            document.getElementById('active-hype').textContent = `${Math.min(100, Math.max(0, proj.hype))}/100`;
+            document.getElementById('stage-progress-bar').style.width = `${currentStage.progress}%`;
+
+            const decisionsContainer = document.getElementById('stage-decisions-container');
+            decisionsContainer.innerHTML = `
+                <p class="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-2">${currentStage.prompt}</p>
+                <div class="grid grid-cols-1 gap-2.5">
+                    ${currentStage.options.map((opt, idx) => `
+                        <button onclick="makeProductionChoice(${idx})" class="text-left p-4 rounded-xl bg-slate-50 dark:bg-slate-800/90 hover:bg-amber-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-cinema-gold transition group">
+                            <div class="flex justify-between items-start gap-2">
+                                <span class="font-bold text-xs sm:text-sm text-slate-900 dark:text-white group-hover:text-cinema-gold transition">${opt.title}</span>
+                                <i class="fa-solid fa-chevron-right text-xs text-slate-400 group-hover:text-cinema-gold mt-1"></i>
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${opt.desc}</p>
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function makeProductionChoice(optionIndex) {
+            const proj = gameState.activeProject;
+            const currentStage = stageDecisions[proj.stageIndex];
+            const choice = currentStage.options[optionIndex];
+
+            if (choice.cost > 0 && gameState.budget < choice.cost) {
+                playSFX('error');
+                showToast("Za mało środków w budżecie na tę opcję!", "error");
+                return;
+            }
+
+            gameState.budget -= choice.cost;
+            if (choice.cost > 0) proj.totalInvested += choice.cost;
+            proj.quality = Math.min(100, Math.max(5, proj.quality + choice.quality));
+            proj.hype = Math.min(100, Math.max(5, proj.hype + choice.hype));
+            gameState.knowledge += choice.xp;
+
+            if (proj.stageIndex < stageDecisions.length - 1) {
+                proj.stageIndex++;
+                playSFX('success');
+                updateStatsUI();
+                renderActiveProject();
+                showToast(`Zakończono etap! Przechodzisz dalej (+${choice.xp} XP).`, "success");
+            } else {
+                finishProduction();
+            }
+        }
+
+        function finishProduction() {
+            const proj = gameState.activeProject;
+            const cfg = formatConfig[proj.format];
+
+            // Kalkulacja przychodu (Box Office / Licencje VOD)
+            const qualityMultiplier = proj.quality / 55;
+            const hypeMultiplier = 0.6 + (proj.hype / 100);
+            let revenue = Math.round(cfg.potentialBoxOffice * qualityMultiplier * hypeMultiplier);
+
+            if (proj.funding === 'vod_original') {
+                // Model Cost-Plus (stała marża ok. 25-35% ponad inwestycję, ale brak długiego ogona)
+                revenue = Math.round(proj.totalInvested * 1.32);
+            } else if (proj.funding === 'pisf_coprod') {
+                // Część przychodu wraca do koproducentów
+                revenue = Math.round(revenue * 0.85);
+            }
+
+            const profit = revenue - proj.totalInvested;
+            const prestigeEarned = Math.round((proj.quality * 0.25) * cfg.prestigeMult);
+
+            gameState.budget += revenue;
+            gameState.prestige += prestigeEarned;
+
+            let awardText = "Dobre przyjęcie przez widzów";
+            if (proj.quality >= 85) awardText = "🏆 Złote Lwy / Nominacja Międzynarodowa!";
+            else if (proj.quality >= 70) awardText = "⭐ Wyróżnienie Krytyków i Wysokie Oceny";
+
+            gameState.releasedProjects.unshift({
+                title: proj.title,
+                formatLabel: proj.formatLabel,
+                genre: proj.genre,
+                quality: proj.quality,
+                hype: proj.hype,
+                revenue,
+                profit,
+                prestigeEarned,
+                awardText
+            });
+
+            gameState.activeProject = null;
+            playSFX('premiere');
+            updateStatsUI();
+            renderActiveProject();
+            renderReleasedProjects();
+
+            showToast(`PREMIERA! Przychód: ${revenue.toLocaleString('pl-PL')} PLN (+${prestigeEarned} prestiżu)`, "gold");
+        }
+
+        function renderReleasedProjects() {
+            const container = document.getElementById('released-movies-list');
+            if (gameState.releasedProjects.length === 0) return;
+
+            container.innerHTML = gameState.releasedProjects.map(item => `
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h4 class="font-bold text-slate-900 dark:text-white">${item.title}</h4>
+                            <span class="text-[11px] px-2 py-0.5 rounded bg-cinema-gold/20 text-cinema-gold font-semibold">${item.awardText}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${item.formatLabel} • ${item.genre} • Jakość: ${item.quality}/100</p>
+                    </div>
+                    <div class="text-left sm:text-right">
+                        <p class="text-xs text-slate-400">Przychód brutto: <strong class="text-slate-800 dark:text-slate-200">${item.revenue.toLocaleString('pl-PL')} PLN</strong></p>
+                        <p class="text-xs font-bold ${item.profit >= 0 ? 'text-emerald-500' : 'text-rose-500'}">
+                            Bilans: ${item.profit >= 0 ? '+' : ''}${item.profit.toLocaleString('pl-PL')} PLN (+${item.prestigeEarned} pkt prestiżu)
+                        </p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 5. SEKCJA DOFINANSOWAŃ I INSTYTUCJI (ZWERYFIKOWANE)
+        // ==========================================
+        const officialInstitutions = [
+            {
+                name: "Polski Instytut Sztuki Filmowej (PISF)",
+                category: "Instytucja Państwowa / Dotacje & Zachęty",
+                desc: "Główna instytucja wspierająca polską kinematografię. Prowadzi Programy Operacyjne (rozwój projektów, produkcja filmowa, edukacja, upowszechnianie kultury filmowej) oraz zarządza systemem zachęt finansowych (tzw. Cash Rebate do 30% polskich kosztów kwalifikowanych).",
+                url: "https://pisf.pl/",
+                linkLabel: "Oficjalny portal PISF.pl"
+            },
+            {
+                name: "Ministerstwo Kultury i Dziedzictwa Narodowego (MKiDN)",
+                category: "Resort / Legislacja & Programy Ministra",
+                desc: "Organ nadzorujący politykę audiowizualną w Polsce, odpowiadający za ustawy o kinematografii, wsparciu finansowym produkcji audiowizualnej oraz programy stypendialne dla twórców.",
+                url: "https://www.gov.pl/web/kultura",
+                linkLabel: "Serwis Gov.pl – MKiDN"
+            },
+            {
+                name: "Stowarzyszenie Filmowców Polskich (SFP)",
+                category: "Związek Twórczy & OZZ (SFP-ZAPA)",
+                desc: "Największa organizacja zrzeszająca ludzi filmu w Polsce. Reprezentuje interesy twórców, prowadzi Studio Munka (debiuty filmowe) oraz organizację zbiorowego zarządzania prawami autorskimi (ZAPA).",
+                url: "https://www.sfp.org.pl/",
+                linkLabel: "Portal SFP.org.pl"
+            },
+            {
+                name: "Krajowa Izba Producentów Audiowizualnych (KIPA)",
+                category: "Izba Gospodarcza & Raporty Rynkowe",
+                desc: "Samorząd gospodarczy producentów filmowych i telewizyjnych. Publikuje raporty branżowe, przewodniki po zrównoważonej produkcji (Green Filming) oraz analizy rynku VOD.",
+                url: "https://kipa.pl/",
+                linkLabel: "Strona KIPA.pl"
+            },
+            {
+                name: "Creative Europe Desk Polska (Kreatywna Europa – MEDIA)",
+                category: "Fundusz Unii Europejskiej",
+                desc: "Komponent MEDIA programu Kreatywna Europa wspiera europejskich producentów niezależnych w zakresie developmentu projektów, koprodukcji serialowych, festiwali i dystrybucji międzynarodowej.",
+                url: "https://kreatywna-europa.eu/",
+                linkLabel: "Kreatywna Europa Polska"
+            },
+            {
+                name: "Filmoteka Narodowa – Instytut Audiowizualny (FINA)",
+                category: "Archiwum, Edukacja & Publikacje",
+                desc: "Ochrona dziedzictwa filmowego, rekonstrukcja cyfrowa klasyki polskiego kina, darmowe zasoby edukacyjne (Filmoteka Szkolna) oraz serwis Ninateka.",
+                url: "https://fina.gov.pl/",
+                linkLabel: "Portal FINA.gov.pl"
+            },
+            {
+                name: "Regionalne Fundusze Filmowe (Kraków, Mazowsze, Śląsk, Łódź i in.)",
+                category: "Wsparcie Regionalne / Koprodukcje",
+                desc: "Sieć regionalnych funduszy (m.in. Krakowski Fundusz Filmowy, Mazowiecki i Warszawski Fundusz Filmowy, Śląski Fundusz Filmowy) współfinansujących produkcje powiązane z danym regionem.",
+                url: "https://pisf.pl/instytucje/regionalne-fundusze-filmowe/",
+                linkLabel: "Wykaz Funduszy na PISF.pl"
+            },
+            {
+                name: "Państwowa Wyższa Szkoła Filmowa, Telewizyjna i Teatralna w Łodzi",
+                category: "Edukacja Wyższa & Badania",
+                desc: "Jedna z najbardziej renomowanych uczelni filmowych na świecie. Publikuje materiały naukowe, kwartalniki filmowe oraz organizuje warsztaty i przeglądy etiud.",
+                url: "https://www.filmschool.lodz.pl/",
+                linkLabel: "Szkoła Filmowa w Łodzi"
+            },
+            {
+                name: "Eurimages (Fundusz Rady Europy)",
+                category: "Koprodukcje Międzynarodowe",
+                desc: "Fundusz wspierający koprodukcje europejskich filmów fabularnych, dokumentalnych i animowanych z udziałem producentów z co najmniej dwóch państw członkowskich.",
+                url: "https://www.coe.int/en/web/eurimages",
+                linkLabel: "Oficjalna strona Eurimages"
+            }
+        ];
+
+        function renderInstitutions() {
+            const grid = document.getElementById('institutions-grid');
+            grid.innerHTML = officialInstitutions.map(inst => `
+                <div class="bg-white dark:bg-cinema-darkCard rounded-2xl p-5 border border-slate-200 dark:border-cinema-darkBorder shadow-sm flex flex-col justify-between hover:border-cinema-gold/50 transition">
+                    <div>
+                        <span class="inline-block px-2.5 py-1 rounded-md bg-cinema-gold/15 text-amber-700 dark:text-cinema-gold text-[11px] font-semibold mb-2">
+                            ${inst.category}
+                        </span>
+                        <h3 class="font-bold text-base text-slate-900 dark:text-white mb-2">${inst.name}</h3>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-4">${inst.desc}</p>
+                    </div>
+                    <a href="${inst.url}" target="_blank" rel="noopener noreferrer" 
+                       class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-cinema-gold hover:text-slate-950 text-slate-800 dark:text-slate-200 font-semibold text-xs transition border border-slate-200 dark:border-slate-700">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> ${inst.linkLabel}
+                    </a>
+                </div>
+            `).join('');
+        }
+
+        function applyForGrant() {
+            if (gameState.knowledge < 10) {
+                playSFX('error');
+                showToast("Potrzebujesz minimum 10 XP wiedzy produkcyjnej, aby złożyć wniosek!", "error");
+                return;
+            }
+            gameState.knowledge -= 10;
+            const grantAmount = 300000 + (gameState.prestige * 5000);
+            gameState.budget += grantAmount;
+            playSFX('cash');
+            updateStatsUI();
+            showToast(`Komisja ekspercka przyznała dotację w wysokości ${grantAmount.toLocaleString('pl-PL')} PLN!`, "success");
+        }
+
+        // ==========================================
+        // 6. AKADEMIA I QUIZY (EDUKACJA + ROZRYWKA)
+        // ==========================================
+        const quizDatabase = [
+            {
+                category: "production",
+                categoryLabel: "Produkcja & Kulisy",
+                question: "Co oznacza w branży filmowej termin 'Above-the-Line' (ATL) w kosztorysie produkcji?",
+                options: [
+                    "Koszty wynajmu agregatów prądotwórczych i cateringu na planie",
+                    "Honoraria głównych twórców kreatywnych (scenarzysta, reżyser, producent, główna obsada) oraz prawa do scenariusza",
+                    "Budżet przeznaczony wyłącznie na kampanię reklamową w kinach",
+                    "Koszty ubezpieczenia negatywu i dysków z materiałem surowym"
+                ],
+                correct: 1,
+                explanation: "W międzynarodowej strukturze budżetowej (top sheet) pozycje 'Above-the-Line' obejmują kluczowe siły twórcze i prawa IP, natomiast 'Below-the-Line' (BTL) to koszty ekipy technicznej, sprzętu, lokacji i postprodukcji."
+            },
+            {
+                category: "production",
+                categoryLabel: "Produkcja & Kulisy",
+                question: "Czym jest 'Call Sheet' (dyspozycja dzienna) na planie filmowym lub serialowym?",
+                options: [
+                    "Umową o dzieło podpisywaną ze statystami",
+                    "Szczegółowym harmonogramem dnia zdjęciowego wysyłanym ekipie i obsadzie na dzień przed zdjęciami",
+                    "Listą dialogową przesyłaną do tłumacza",
+                    "Raportem z oglądalności serialu na platformie VOD"
+                ],
+                correct: 1,
+                explanation: "Call Sheet przygotowuje II reżyser (1st AD) wraz z kierownictwem produkcji. Zawiera godziny wezwań poszczególnych pionów, adresy lokacji, prognozę pogody, numery alarmowe i kolejność kręconych scen."
+            },
+            {
+                category: "production",
+                categoryLabel: "Produkcja & Kulisy",
+                question: "Na czym polega system zachęt finansowych (tzw. Cash Rebate) zarządzany w Polsce przez PISF?",
+                options: [
+                    "Na darmowym udostępnianiu kamer przez Ministerstwo Kultury",
+                    "Na zwrocie części (do 30%) polskich kwalifikowanych kosztów produkcji audiowizualnej poniesionych na terytorium RP",
+                    "Na zwolnieniu kin z podatku VAT od biletów",
+                    "Na gwarantowanym zakupie każdego polskiego filmu przez telewizję publiczną"
+                ],
+                correct: 1,
+                explanation: "Ustawa o finansowym wspieraniu produkcji audiowizualnej umożliwia polskim i zagranicznym producentom uzyskanie zwrotu do 30% kosztów kwalifikowanych poniesionych w Polsce, co przyciąga międzynarodowe koprodukcje."
+            },
+            {
+                category: "cinema",
+                categoryLabel: "Filmy, Seriale & Nagrody",
+                question: "Który polski film jako pierwszy w historii zdobył Oscara w kategorii Najlepszy Film Nieanglojęzyczny?",
+                options: [
+                    "Zimna wojna (reż. Paweł Pawlikowski)",
+                    "Ida (reż. Paweł Pawlikowski)",
+                    "Pianista (reż. Roman Polański)",
+                    "Katyń (reż. Andrzej Wajda)"
+                ],
+                correct: 1,
+                explanation: "Film 'Ida' w reżyserii Pawła Pawlikowskiego zdobył Oscara w 2015 roku (za rok 2014). Wcześniej Oscara za całokształt twórczości otrzymał Andrzej Wajda (2000), a 'Pianista' był produkcją anglojęzyczną nagrodzoną m.in. za reżyserię."
+            },
+            {
+                category: "production",
+                categoryLabel: "Produkcja & Kulisy",
+                question: "Czym jest 'Showrunner' w produkcji nowoczesnych seriali telewizyjnych i streamingowych?",
+                options: [
+                    "Osoba odpowiedzialna za sprzedaż praw do serialu na targach w Cannes",
+                    "Główny producent wykonawczy i najczęściej główny scenarzysta sprawujący nadrzędną kontrolę kreatywną i produkcyjną nad całym serialem",
+                    "Reżyser odpowiedzialny wyłącznie za odcinek pilotażowy",
+                    "Kierownik planu dbający o ciszę podczas ujęcia"
+                ],
+                correct: 1,
+                explanation: "W serialach (gdzie poszczególne odcinki często reżyserują różni reżyserzy) to Showrunner dba o spójność wizji, tonu narracji, budżetu oraz prowadzenie zespołu scenarzystów (tzw. Writers' Room)."
+            },
+            {
+                category: "cinema",
+                categoryLabel: "Filmy, Seriale & Nagrody",
+                question: "Jak nazywa się główna nagroda przyznawana na Festiwalu Polskich Filmów Fabularnych w Gdyni?",
+                options: [
+                    "Złote Orły",
+                    "Złote Lwy",
+                    "Złote Kaczki",
+                    "Platynowe Klapsy"
+                ],
+                correct: 1,
+                explanation: "Złote Lwy to najważniejsza nagroda Festiwalu Polskich Filmów Fabularnych w Gdyni, przyznawana najlepszemu filmowi w Konkursie Głównym (dla reżysera i producentów). Z kolei 'Orły' to Polskie Nagrody Filmowe przyznawane przez Polską Akademię Filmową."
+            },
+            {
+                category: "production",
+                categoryLabel: "Produkcja & Kulisy",
+                question: "Co oznacza etap 'Picture Lock' w procesie postprodukcji?",
+                options: [
+                    "Zabezpieczenie kopii filmu hasłem przed wyciekiem do internetu",
+                    "Moment ostatecznego zatwierdzenia montażu obrazu, po którym nie zmienia się już długości ujęć, co pozwala rozpocząć finalne udźwiękowienie i korekcję barwną",
+                    "Zablokowanie ostrości na obiektywie kamery",
+                    "Zakończenie castingu do ról głównych"
+                ],
+                correct: 1,
+                explanation: "Picture Lock to kluczowy kamień milowy postprodukcji. Zmiany w długości montażu po tym etapie wymusiłyby ponowną synchronizację ścieżek dźwiękowych, muzyki i efektów VFX."
+            },
+            {
+                category: "cinema",
+                categoryLabel: "Filmy, Seriale & Nagrody",
+                question: "Który festiwal filmowy specjalizuje się w sztuce autorów zdjęć filmowych (operatorów) i odbywa się w Polsce?",
+                options: [
+                    "New Horizons (Nowe Horyzonty)",
+                    "EnergaCAMERIMAGE",
+                    "Krakowski Festiwal Filmowy",
+                    "Millennium Docs Against Gravity"
+                ],
+                correct: 1,
+                explanation: "Międzynarodowy Festiwal Sztuki Autorów Zdjęć Filmowych EnergaCAMERIMAGE (odbywający się w Toruniu, wcześniej w Bydgoszczy i Łodzi) to najważniejsze na świecie wydarzenie poświęcone sztuce operatorskiej."
+            }
+        ];
+
+        let filteredQuizzes = [...quizDatabase];
+
+        function setQuizCategory(cat) {
+            playSFX('click');
+            gameState.currentQuizCategory = cat;
+            gameState.currentQuizIndex = 0;
+            filteredQuizzes = cat === 'all' ? [...quizDatabase] : quizDatabase.filter(q => q.category === cat);
+            
+            document.querySelectorAll('.quiz-cat-btn').forEach(btn => {
+                btn.classList.remove('bg-cinema-gold', 'text-slate-950');
+                btn.classList.add('bg-slate-100', 'dark:bg-slate-800', 'text-slate-600', 'dark:text-slate-300');
+            });
+            event.target.classList.remove('bg-slate-100', 'dark:bg-slate-800', 'text-slate-600', 'dark:text-slate-300');
+            event.target.classList.add('bg-cinema-gold', 'text-slate-950');
+
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            const q = filteredQuizzes[gameState.currentQuizIndex];
+            document.getElementById('quiz-category-tag').textContent = q.categoryLabel;
+            document.getElementById('quiz-progress-text').textContent = `Pytanie ${gameState.currentQuizIndex + 1} z ${filteredQuizzes.length}`;
+            document.getElementById('quiz-question').textContent = q.question;
+            document.getElementById('quiz-explanation').classList.add('hidden');
+
+            const optionsEl = document.getElementById('quiz-options');
+            optionsEl.innerHTML = q.options.map((opt, idx) => `
+                <button onclick="answerQuiz(${idx})" class="quiz-opt-btn w-full text-left p-4 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium transition flex items-center gap-3">
+                    <span class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-bold text-xs shrink-0">${String.fromCharCode(65 + idx)}</span>
+                    <span>${opt}</span>
+                </button>
+            `).join('');
+        }
+
+        function answerQuiz(selectedIdx) {
+            const q = filteredQuizzes[gameState.currentQuizIndex];
+            const buttons = document.querySelectorAll('.quiz-opt-btn');
+            buttons.forEach(b => b.disabled = true);
+
+            const expBox = document.getElementById('quiz-explanation');
+            const resHeader = document.getElementById('quiz-result-header');
+            const expText = document.getElementById('quiz-explanation-text');
+
+            if (selectedIdx === q.correct) {
+                buttons[selectedIdx].classList.add('border-emerald-500', 'bg-emerald-500/10');
+                resHeader.innerHTML = `<span class="text-emerald-500"><i class="fa-solid fa-circle-check mr-1"></i> Poprawna odpowiedź! (+5 XP, +50 000 PLN dla studia)</span>`;
+                gameState.knowledge += 5;
+                gameState.budget += 50000;
+                playSFX('success');
+                updateStatsUI();
+            } else {
+                buttons[selectedIdx].classList.add('border-rose-500', 'bg-rose-500/10');
+                buttons[q.correct].classList.add('border-emerald-500', 'bg-emerald-500/10');
+                resHeader.innerHTML = `<span class="text-rose-500"><i class="fa-solid fa-circle-xmark mr-1"></i> Niepoprawna odpowiedź</span>`;
+                playSFX('error');
+            }
+
+            expText.textContent = q.explanation;
+            expBox.classList.remove('hidden');
+        }
+
+        function nextQuizQuestion() {
+            playSFX('click');
+            gameState.currentQuizIndex = (gameState.currentQuizIndex + 1) % filteredQuizzes.length;
+            renderQuizQuestion();
+        }
+
+        // ==========================================
+        // 7. RYNEK VOD, NAGRODY I FESTIWALE
+        // ==========================================
+        const vodPlatformsData = [
+            {
+                name: "Netflix",
+                model: "SVOD + plany z reklamami (wybrane rynki)",
+                info: "Globalny lider streamingu inwestujący znaczące środki w polskie produkcje oryginalne (m.in. 'Wielka woda', '1670', 'Heweliusz'). Dokładna liczba aktywnych subskrybentów w Polsce nie jest oficjalnie ujawniana przez spółkę (dane estymowane wyłącznie w badaniach zewnętrznych, np. Mediapanel)."
+            },
+            {
+                name: "Max (Warner Bros. Discovery)",
+                model: "SVOD + pakiety sportowe/informacyjne",
+                info: "Następca HBO Max w Europie (w tym w Polsce). Znany z produkcji premium HBO ('Ślepnąc od świateł', 'Odwilż') oraz integracji z biblioteką TVN i Player.pl."
+            },
+            {
+                name: "Disney+",
+                model: "SVOD",
+                info: "Platforma skupiająca marki Disney, Pixar, Marvel, Star Wars, National Geographic oraz produkcje lokalne i europejskie."
+            },
+            {
+                name: "Prime Video (Amazon)",
+                model: "SVOD (w ramach pakietu Prime) + TVOD",
+                info: "Oferuje produkcje Amazon MGM Studios oraz coraz liczniejsze polskie produkcje fabularne i dokumentalne. Szczegółowe dane o widowni poszczególnych tytułów w Polsce nie są publicznie raportowane."
+            },
+            {
+                name: "CANAL+ online & TVP VOD & Polsat Box Go",
+                model: "SVOD / AVOD / TVOD",
+                info: "Kluczowe polskie platformy łączące dystrybucję własnych seriali premium ('Kruk', 'Belfer', 'The Office PL'), koprodukcji kinowych oraz transmisji na żywo."
+            },
+            {
+                name: "Ninateka / TVP VOD (Zasoby bezpłatne) / Arte.tv",
+                model: "Darmowy dostęp (AVOD / Misja publiczna)",
+                info: "Ninateka (prowadzona przez FINA) oraz Arte.tv oferują bezpłatny, legalny dostęp do setek polskich i europejskich filmów dokumentalnych, fabularnych, spektakli i materiałów edukacyjnych."
+            }
+        ];
+
+        const festivalsData = [
+            {
+                name: "Nagrody Akademii Filmowej (Oscary – USA)",
+                scope: "Światowy",
+                desc: "Przyznawane przez Amerykańską Akademię Sztuki i Wiedzy Filmowej (AMPAS). Najbardziej rozpoznawalne nagrody filmowe na świecie."
+            },
+            {
+                name: "Festiwal Filmowy w Cannes (Złota Palma – Francja)",
+                scope: "Światowy (Kategoria A)",
+                desc: "Najbardziej prestiżowy festiwal kina autorskiego i światowego rynku filmowego (Marché du Film)."
+            },
+            {
+                name: "MFF w Wenecji (Złoty Lew) & Berlinale (Złoty Niedźwiedź)",
+                scope: "Światowy (Kategoria A)",
+                desc: "Obok Cannes tworzą tzw. Wielką Trójkę europejskich festiwali filmowych."
+            },
+            {
+                name: "Nagrody Emmy (Primetime & International Emmy)",
+                scope: "Światowy (Seriale / TV)",
+                desc: "Najważniejsze nagrody branży telewizyjnej i serialowej, honorujące produkcje serialowe na świecie."
+            },
+            {
+                name: "Festiwal Polskich Filmów Fabularnych w Gdyni (Złote Lwy)",
+                scope: "Polska",
+                desc: "Najważniejszy przegląd polskiej kinematografii fabularnej organizowany od 1974 roku."
+            },
+            {
+                name: "Polskie Nagrody Filmowe – Orły",
+                scope: "Polska",
+                desc: "Przyznawane przez Polską Akademię Filmową (odpowiednik amerykańskich Oscarów i francuskich Cezarów)."
+            },
+            {
+                name: "Krakowski Festiwal Filmowy & Millennium Docs Against Gravity",
+                scope: "Polska / Międzynarodowy",
+                desc: "Kluczowe festiwale dla kina dokumentalnego, krótkometrażowego i animowanego (KFF posiada kwalifikację oscarową)."
+            }
+        ];
+
+        function renderMarketData() {
+            document.getElementById('vod-platforms-list').innerHTML = vodPlatformsData.map(v => `
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                    <div class="flex justify-between items-center gap-2 mb-1">
+                        <h4 class="font-bold text-sm text-slate-900 dark:text-white">${v.name}</h4>
+                        <span class="text-[11px] px-2 py-0.5 rounded bg-sky-500/10 text-sky-600 dark:text-sky-400 font-medium">${v.model}</span>
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${v.info}</p>
+                </div>
+            `).join('');
+
+            document.getElementById('festivals-list').innerHTML = festivalsData.map(f => `
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                    <div class="flex justify-between items-center gap-2 mb-1">
+                        <h4 class="font-bold text-sm text-slate-900 dark:text-white">${f.name}</h4>
+                        <span class="text-[11px] px-2 py-0.5 rounded bg-cinema-gold/20 text-cinema-gold font-semibold">${f.scope}</span>
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${f.desc}</p>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 8. KATALOG SPOŁECZNOŚCI, RANKINGÓW, RECENZJI I CIEKAWOSTEK
+        // ==========================================
+        const communityDirectory = [
+            {
+                title: "FilmPolski.pl – Internetowa Baza Filmu Polskiego",
+                type: "ranking",
+                typeLabel: "Baza Danych & Ekipy",
+                desc: "Najbardziej kompletna i wiarygodna encyklopedia polskiej kinematografii prowadzona przez Szkołę Filmową w Łodzi (pełne obsady, ekipy techniczne, nagrody).",
+                url: "https://filmpolski.pl/"
+            },
+            {
+                title: "IMDb (Internet Movie Database)",
+                type: "ranking",
+                typeLabel: "Ranking Światowy & Baza",
+                desc: "Największa światowa baza filmów, seriali, twórców oraz ranking IMDb Top 250 tworzony przez miliony użytkowników.",
+                url: "https://www.imdb.com/"
+            },
+            {
+                title: "Filmweb.pl – Baza, Rankingi i Krytyka",
+                type: "ranking",
+                typeLabel: "Ranking & Społeczność",
+                desc: "Największy polski serwis filmowy z rankingami filmów, seriali, ról aktorskich oraz rozbudowanym forum dyskusyjnym.",
+                url: "https://www.filmweb.pl/"
+            },
+            {
+                title: "Letterboxd – Społeczność Kinomanów i Recenzje",
+                type: "reviews",
+                typeLabel: "Recenzje & Listy",
+                desc: "Międzynarodowa platforma społecznościowa do katalogowania obejrzanych filmów, pisania recenzji i tworzenia autorskich list filmowych.",
+                url: "https://letterboxd.com/"
+            },
+            {
+                title: "Rotten Tomatoes & Metacritic",
+                type: "reviews",
+                typeLabel: "Agregator Recenzji",
+                desc: "Oficjalne agregatory recenzji profesjonalnych krytyków filmowych i serialowych (Tomatometer oraz Metascore).",
+                url: "https://www.rottentomatoes.com/"
+            },
+            {
+                title: "Kwartalnik Filmowy (IS PAN) & Ekrany",
+                type: "reviews",
+                typeLabel: "Krytyka & Filmoznawstwo",
+                desc: "Renomowane polskie czasopisma filmoznawcze publikujące pogłębione analizy, eseje i recenzje naukowe.",
+                url: "https://czasopisma.ispan.pl/index.php/kf"
+            },
+            {
+                title: "Forum Stowarzyszenia Filmowców Polskich / Koło Młodych SFP",
+                type: "forum",
+                typeLabel: "Grupa Branżowa",
+                desc: "Środowisko zrzeszające młodych reżyserów, scenarzystów i producentów debiutujących w branży filmowej.",
+                url: "https://www.sfp.org.pl/"
+            },
+            {
+                title: "Reddit: r/Filmmakers & r/Screenwriting",
+                type: "forum",
+                typeLabel: "Forum Międzynarodowe",
+                desc: "Największe anglojęzyczne fora dyskusyjne dla filmowców, operatorów i scenarzystów dzielących się wiedzą o sprzęcie, budżetach i scenariuszach.",
+                url: "https://www.reddit.com/r/Filmmakers/"
+            },
+            {
+                title: "IMSDB (Internet Movie Script Database) & Biblioteka Scenariuszy",
+                type: "scripts",
+                typeLabel: "Scenariusze Filmowe",
+                desc: "Darmowy dostęp do oryginalnych scenariuszy znanych filmów hollywoodzkich w celach edukacyjnych i analitycznych.",
+                url: "https://imsdb.com/"
+            }
+        ];
+
+        function filterDirectory() {
+            const query = document.getElementById('directory-search').value.toLowerCase();
+            const type = document.getElementById('directory-type').value;
+
+            const filtered = communityDirectory.filter(item => {
+                const matchesType = type === 'all' || item.type === type;
+                const matchesText = item.title.toLowerCase().includes(query) || item.desc.toLowerCase().includes(query);
+                return matchesType && matchesText;
+            });
+
+            const container = document.getElementById('directory-results');
+            if (filtered.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-500 italic py-4 text-center">Brak wyników dla podanego zapytania.</p>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => `
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-cinema-gold/20 text-cinema-gold">${item.typeLabel}</span>
+                            <h4 class="font-bold text-sm text-slate-900 dark:text-white">${item.title}</h4>
+                        </div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">${item.desc}</p>
+                    </div>
+                    <a href="${item.url}" target="_blank" rel="noopener noreferrer" 
+                       class="shrink-0 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-cinema-gold hover:text-slate-950 text-slate-800 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-slate-700 transition text-center">
+                        Otwórz <i class="fa-solid fa-arrow-up-right-from-square ml-1"></i>
+                    </a>
+                </div>
+            `).join('');
+        }
+
+        const triviaList = [
+            {
+                tag: "Technika & Obraz",
+                title: "Dlaczego klasyczne filmy kręcono w 24 klatkach na sekundę?",
+                desc: "Standard 24 fps został przyjęty pod koniec lat 20. XX wieku wraz z nadejściem kina dźwiękowego (system Movietone) jako najniższa prędkość taśmy zapewniająca płynny ruch obrazu oraz akceptowalną jakość optycznej ścieżki dźwiękowej."
+            },
+            {
+                tag: "Dźwięk w Kinie",
+                title: "Czym jest 'Wilhelm Scream' (Krzyk Wilhelma)?",
+                desc: "To słynny efekt dźwiękowy nagrany w 1951 roku do westernu 'Odległe bębny'. Został wykorzystany jako branżowy żart dźwiękowców (m.in. Bena Burtta) w ponad 400 filmach i serialach, w tym w 'Gwiezdnych wojnach' i 'Władcy Pierścieni'."
+            },
+            {
+                tag: "Polskie Kino",
+                title: "Złota Palma dla 'Człowieka z żelaza' (1981)",
+                desc: "Film Andrzeja Wajdy powstał w błyskawicznym tempie podczas wydarzeń Sierpnia '80. Kopię filmu dostarczono do Cannes niemal prosto z laboratorium, a obraz zdobył Złotą Palmę."
+            },
+            {
+                tag: "Seriale & Scenariusz",
+                title: "Zasada 'Chekhov's Gun' (Strzelba Czechowa) w serialach",
+                desc: "Zasada dramaturgiczna sformułowana przez Antona Czechowa mówi, że jeśli w pierwszym akcie na ścianie wisi strzelba, w kolejnym musi wystrzelić. Współcześni showrunnerzy stosują ją w tzw. 'payoffach' wielosezonowych."
+            },
+            {
+                tag: "Efekty Specjalne",
+                title: "Praktyczne efekty vs CGI w 'Incepcji' (2010)",
+                desc: "Słynna scena walki w obracającym się hotelowym korytarzu w filmie Christophera Nolana nie była efektem komputerowym – zbudowano prawdziwy, 30-metrowy korytarz zawieszony na gigantycznych stalowych pierścieniach obracanych przez silniki."
+            }
+        ];
+
+        function renderTrivia() {
+            const t = triviaList[gameState.triviaIndex];
+            document.getElementById('trivia-tag').textContent = t.tag;
+            document.getElementById('trivia-title').textContent = t.title;
+            document.getElementById('trivia-desc').textContent = t.desc;
+        }
+
+        function nextTrivia() {
+            playSFX('click');
+            gameState.triviaIndex = (gameState.triviaIndex + 1) % triviaList.length;
+            renderTrivia();
+        }
+
+        const loglines = [
+            "Gdy młoda konserwatorka zabytków odkrywa w podziemiach krakowskiej kamienicy nieznane taśmy z lat 70., musi rozwikłać zagadkę zniknięcia reżysera zanim budynek zostanie wyburzony.",
+            "W odciętym od świata obserwatorium meteorologicznym w Bieszczadach zespół naukowców odbiera sygnał radiowy, który zakłóca percepcję czasu wśród załogi.",
+            "Ambitny kierownik produkcji dostaje 14 dni na uratowanie międzynarodowego festiwalu filmowego po tym, jak główny sponsor wycofuje się w przeddzień gali otwarcia.",
+            "Były montażysta kronik filmowych pomaga młodej dziennikarce zrekonstruować przebieg głośnej afery gospodarczej z lat 90. na podstawie wyciętych odpadów taśmy.",
+            "W niedalekiej przyszłości, gdzie scenariusze piszą algorytmy, ostatni niezależny dramatopisarz dostaje zlecenie napisania sztuki, która ma wywołać prawdziwe emocje u widowni."
+        ];
+
+        function generateLogline() {
+            playSFX('click');
+            const random = loglines[Math.floor(Math.random() * loglines.length)];
+            document.getElementById('logline-output').textContent = `"${random}"`;
+        }
+
+        // ==========================================
+        // 9. INICJALIZACJA APLIKACJI PO ZAŁADOWaniu
+        // ==========================================
+        window.onload = function() {
+            updateStatsUI();
+            updateEstimatedCost();
+            renderInstitutions();
+            renderQuizQuestion();
+            renderMarketData();
+            filterDirectory();
+            renderTrivia();
+        };
+    </script>
+</body>
+</html>
